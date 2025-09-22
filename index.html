@@ -1,394 +1,465 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Happy Dussehra</title>
-  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/index.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @keyframes arrowFly {
-      0% { transform: translateX(0) translateY(0); }
-      100% { transform: translateX(var(--target-x)) translateY(var(--target-y)); }
-    }
-    
-    @keyframes ravanHit {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.2); }
-      100% { transform: scale(1); opacity: 0.7; }
-    }
-    
-    .game-container {
-      touch-action: mouse;
-      user-select: tap;
-    }
-    
-    .arrow {
-      transition: transform 0.2s ease-out;
-    }
-    
-    .bow {
-      transition: transform 0.1s ease-out;
-    }
-  </style>
-</head>
-<body class="bg-amber-50">
-  <div id="root"></div>
-
-  <script type="text/babel">
-    const { useState, useEffect, useRef } = React;
-    const lucide = LucideReact;
-
-    function App() {
-      const [gameCompleted, setGameCompleted] = useState(false);
-      const [score, setScore] = useState(0);
-      
-      return (
-        <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-100">
-          {!gameCompleted ? (
-            <ArcheryGame 
-              onGameComplete={() => setGameCompleted(true)} 
-              score={score}
-              setScore={setScore}
-            />
-          ) : (
-            <CelebrationPage score={score} />
-          )}
-        </div>
-      );
-    }
-
-    function ArcheryGame({ onGameComplete, score, setScore }) {
-      const [bowPosition, setBowPosition] = useState({ x: 50, y: 70 });
-      const [arrows, setArrows] = useState([]);
-      const [ravanPosition, setRavanPosition] = useState({ x: 80, y: 30 });
-      const [ravanHealth, setRavanHealth] = useState(10);
-      const [isDragging, setIsDragging] = useState(false);
-      const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-      const [isMobile, setIsMobile] = useState(false);
-      const gameContainerRef = useRef(null);
-      
-      // Check if device is mobile
-      useEffect(() => {
-        const checkMobile = () => {
-          setIsMobile(window.innerWidth < 768 || 'ontouchstart' in window);
-        };
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Dussehra - Victory of Good Over Evil</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Hind:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
         
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #c22a1d 0%, #f57c00 100%);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
         
-        return () => window.removeEventListener('resize', checkMobile);
-      }, []);
-      
-      // Initialize ravan position
-      useEffect(() => {
-        moveRavan();
-      }, []);
-      
-      // Move Ravan to random position
-      const moveRavan = () => {
-        const container = gameContainerRef.current;
-        if (!container) return;
+        /* Game screen styles */
+        #game-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(to bottom, #000428, #004e92);
+            z-index: 100;
+            transition: opacity 1s ease;
+        }
         
-        const maxX = 85;
-        const minX = 15;
-        const maxY = 70;
-        const minY = 10;
+        .game-title {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+            font-weight: 700;
+        }
         
-        setRavanPosition({
-          x: Math.random() * (maxX - minX) + minX,
-          y: Math.random() * (maxY - minY) + minY
-        });
-      };
-      
-      // Handle mouse/touch start
-      const handleStart = (clientX, clientY) => {
-        if (ravanHealth <= 0) return;
+        #game-canvas {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
         
-        const container = gameContainerRef.current;
-        if (!container) return;
+        .game-instructions {
+            margin-top: 1.5rem;
+            text-align: center;
+            font-size: 1.2rem;
+            max-width: 600px;
+            line-height: 1.6;
+        }
         
-        const rect = container.getBoundingClientRect();
-        const x = ((clientX - rect.left) / rect.width) * 100;
-        const y = ((clientY - rect.top) / rect.height) * 100;
+        /* Celebration screen styles */
+        #celebration-screen {
+            display: none;
+            min-height: 100vh;
+            padding: 2rem;
+        }
         
-        setIsDragging(true);
-        setDragStart({ x, y });
-      };
-      
-      // Handle mouse/touch move
-      const handleMove = (clientX, clientY) => {
-        if (!isDragging || ravanHealth <= 0) return;
+        .header {
+            text-align: center;
+            padding: 2rem 0;
+        }
         
-        const container = gameContainerRef.current;
-        if (!container) return;
+        .main-heading {
+            font-size: 3.5rem;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 1rem;
+        }
         
-        const rect = container.getBoundingClientRect();
-        const x = ((clientX - rect.left) / rect.width) * 100;
-        const y = ((clientY - rect.top) / rect.height) * 100;
+        .sub-heading {
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+            color: #FFA500;
+        }
         
-        setBowPosition({ x, y });
-      };
-      
-      // Handle mouse/touch end - shoot arrow
-      const handleEnd = () => {
-        if (!isDragging || ravanHealth <= 0) return;
+        .dussehra-info {
+            max-width: 900px;
+            margin: 0 auto 3rem;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
         
-        setIsDragging(false);
+        .info-heading {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: #FFD700;
+            text-align: center;
+        }
         
-        // Calculate direction and power
-        const dx = ravanPosition.x - bowPosition.x;
-        const dy = ravanPosition.y - bowPosition.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        const power = Math.min(distance * 2, 100);
+        .info-content {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+            text-align: justify;
+        }
         
-        // Add new arrow
-        const newArrow = {
-          id: Date.now(),
-          x: bowPosition.x,
-          y: bowPosition.y,
-          targetX: ravanPosition.x,
-          targetY: ravanPosition.y,
-          power: power
-        };
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin: 3rem 0;
+        }
         
-        setArrows(prev => [...prev, newArrow]);
+        .gallery-item {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
+        }
         
-        // Check if arrow hits Ravan
-        setTimeout(() => {
-          const hitDistance = Math.sqrt(
-            Math.pow(newArrow.x - ravanPosition.x, 2) + 
-            Math.pow(newArrow.y - ravanPosition.y, 2)
-          );
-          
-          if (hitDistance < 8) {
-            const newHealth = ravanHealth - 2;
-            setRavanHealth(newHealth);
-            setScore(score + 100);
-            
-            if (newHealth <= 0) {
-              setTimeout(() => {
-                onGameComplete();
-              }, 1000);
-            } else {
-              setTimeout(moveRavan, 500);
+        .gallery-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .gallery-img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .wishes-container {
+            text-align: center;
+            margin: 3rem 0;
+        }
+        
+        .wishes {
+            font-size: 2rem;
+            color: #FFD700;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+            margin-bottom: 2rem;
+        }
+        
+        .fireworks {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        /* Responsive styles */
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 2rem;
             }
-          }
-        }, 500);
-      };
-      
-      // Set up event listeners
-      useEffect(() => {
-        const container = gameContainerRef.current;
-        if (!container) return;
-        
-        // Mouse events
-        const handleMouseDown = (e) => handleStart(e.clientX, e.clientY);
-        const handleMouseMove = (e) => handleMove(e.clientX, e.clientY);
-        const handleMouseUp = () => handleEnd();
-        
-        // Touch events
-        const handleTouchStart = (e) => {
-          e.preventDefault();
-          handleStart(e.touches[0].clientX, e.touches[0].clientY);
-        };
-        
-        const handleTouchMove = (e) => {
-          e.preventDefault();
-          handleMove(e.touches[0].clientX, e.touches[0].clientY);
-        };
-        
-        const handleTouchEnd = (e) => {
-          e.preventDefault();
-          handleEnd();
-        };
-        
-        // Add event listeners
-        container.addEventListener('mousedown', handleMouseDown);
-        container.addEventListener('mousemove', handleMouseMove);
-        container.addEventListener('mouseup', handleMouseUp);
-        container.addEventListener('touchstart', handleTouchStart, { passive: false });
-        container.addEventListener('touchmove', handleTouchMove, { passive: false });
-        container.addEventListener('touchend', handleTouchEnd);
-        container.addEventListener('touchcancel', handleTouchEnd);
-        
-        // Clean up
-        return () => {
-          container.removeEventListener('mousedown', handleMouseDown);
-          container.removeEventListener('mousemove', handleMouseMove);
-          container.removeEventListener('mouseup', handleMouseUp);
-          container.removeEventListener('touchstart', handleTouchStart);
-          container.removeEventListener('touchmove', handleTouchMove);
-          container.removeEventListener('touchend', handleTouchEnd);
-          container.removeEventListener('touchcancel', handleTouchEnd);
-        };
-      }, [isDragging, ravanHealth, bowPosition]);
-      
-      return (
-        <div className="flex flex-col items-center justify-center min-h-screen p-4">
-          <h1 className="text-3xl md:text-4xl font-bold text-amber-800 mb-2">Dussehra Archery Game</h1>
-          <p className="text-amber-700 mb-6">Help Lord Ram defeat Ravan by shooting arrows</p>
-          
-          <div className="mb-4 flex items-center justify-between w-full max-w-md">
-            <div className="text-lg font-semibold text-amber-800">
-              Score: <span className="text-orange-600">{score}</span>
-            </div>
-            <div className="text-lg font-semibold text-amber-800">
-              Ravan Health: 
-              <span className="text-red-600 ml-1">
-                {ravanHealth > 0 ? '❤️'.repeat(ravanHealth / 2) : 'Defeated!'}
-              </span>
-            </div>
-          </div>
-          
-          <div 
-            ref={gameContainerRef}
-            className="game-container relative w-full max-w-2xl h-96 bg-gradient-to-b from-sky-100 to-blue-200 rounded-lg border-4 border-amber-700 overflow-hidden shadow-lg"
-          >
-            {/* Background elements */}
-            <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-green-600 to-green-800"></div>
-            <div className="absolute bottom-6 left-10 w-12 h-16 bg-brown-800"></div>
-            <div className="absolute bottom-6 right-10 w-12 h-16 bg-brown-800"></div>
             
-            {/* Lord Ram */}
-            <div 
-              className="absolute w-16 h-20 flex flex-col items-center justify-end transition-transform duration-100"
-              style={{ left: `${bowPosition.x}%`, top: `${bowPosition.y}%`, transform: 'translate(-50%, -50%)' }}
-            >
-              <img 
-                src="https://placeholder-image-service.onrender.com/image/64x80?prompt=Illustration of Lord Ram with bow and arrow, divine figure with crown, traditional attire, aiming carefully&id=ram-archer" 
-                alt="Lord Ram aiming with bow and arrow" 
-                className="w-16 h-20 object-contain"
-              />
-            </div>
+            .main-heading {
+                font-size: 2.5rem;
+            }
             
-            {/* Ravan */}
-            <div 
-              className={`absolute w-20 h-24 flex items-center justify-center ${ravanHealth <= 0 ? 'opacity-70' : ''}`}
-              style={{ left: `${ravanPosition.x}%`, top: `${ravanPosition.y}%`, transform: 'translate(-50%, -50%)' }}
-            >
-              <img 
-                src="https://placeholder-image-service.onrender.com/image/80x96?prompt=Illustration of demon king Ravan with ten heads, dark complexion, traditional crown, evil expression&id=ravan-demon" 
-                alt="Ten-headed demon king Ravan" 
-                className="w-20 h-24 object-contain"
-              />
-            </div>
+            .sub-heading {
+                font-size: 1.5rem;
+            }
             
-            {/* Arrows */}
-            {arrows.map(arrow => (
-              <div
-                key={arrow.id}
-                className="arrow absolute w-4 h-2 bg-amber-500 rounded-full"
-                style={{
-                  left: `${arrow.x}%`,
-                  top: `${arrow.y}%`,
-                  transform: 'translate(-50%, -50%)',
-                  animation: `arrowFly 0.5s forwards`,
-                  '--target-x': `${arrow.targetX - arrow.x}%`,
-                  '--target-y': `${arrow.targetY - arrow.y}%`
-                }}
-              ></div>
-            ))}
-          </div>
-          
-          <div className="mt-6 text-center">
-            <p className="text-amber-700 mb-4">
-              {isMobile ? 
-                "Touch and drag to aim, release to shoot" : 
-                "Click and drag to aim, release to shoot"
-              }
-            </p>
-            <p className="text-sm text-amber-600">
-              Defeat Ravan to continue to the celebration!
-            </p>
-          </div>
+            .info-heading {
+                font-size: 1.8rem;
+            }
+            
+            .wishes {
+                font-size: 1.5rem;
+            }
+            
+            #game-canvas {
+                width: 95%;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Game Screen -->
+    <div id="game-screen">
+        <h1 class="game-title">Ram vs Ravan - The Epic Archery Battle</h1>
+        <canvas id="game-canvas" width="800" height="500"></canvas>
+        <div class="game-instructions">
+            <p>Use your mouse to aim and click to shoot arrows at Ravan. Defeat him to celebrate Dussehra!</p>
         </div>
-      );
-    }
+    </div>
 
-    function CelebrationPage({ score }) {
-      return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-b from-amber-50 to-orange-100">
-          <div className="max-w-4xl w-full bg-white rounded-xl shadow-2xl p-6 md:p-8 border-2 border-amber-500">
-            <div className="text-center mb-8">
-              <h1 className="text-4xl md:text-5xl font-bold text-amber-700 mb-4">Happy Dussehra!</h1>
-              <div className="w-24 h-1 bg-amber-500 mx-auto mb-6"></div>
-              <p className="text-lg text-amber-600">
-                You scored <span className="font-bold text-orange-600">{score}</span> points in the game!
-              </p>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-              <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
-                <h2 className="text-2xl font-semibold text-amber-800 mb-3">What is Dussehra?</h2>
-                <p className="text-amber-700">
-                  Dussehra, also known as Vijayadashami, is a major Hindu festival celebrated at the end of Navratri. 
-                  It commemorates Lord Rama's victory over the demon king Ravana, symbolizing the triumph of good over evil.
-                </p>
-              </div>
-              
-              <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
-                <h2 className="text-2xl font-semibold text-amber-800 mb-3">Why do we celebrate?</h2>
-                <p className="text-amber-700">
-                  Dussehra celebrates the victory of righteousness over evil forces. It reminds us that no matter how powerful 
-                  evil may seem, truth and goodness will always prevail in the end. The festival inspires us to conquer our 
-                  inner demons and follow the path of virtue.
-                </p>
-              </div>
-            </div>
-            
-            <div className="mb-8">
-              <h2 className="text-2xl font-semibold text-amber-800 mb-4 text-center">Dussehra Celebrations</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-amber-100 rounded-lg overflow-hidden shadow-md">
-                  <img 
-                    src="https://placeholder-image-service.onrender.com/image/300x200?prompt=Colorful Dussehra festival celebration with people gathered around large effigies of Ravana&id=dussehra-celebration" 
-                    alt="Dussehra celebration with Ravana effigies" 
-                    className="w-full h-48 object-cover"
-                  />
-                  <div className="p-3">
-                    <p className="text-amber-800 font-medium">Ravana Effigy Burning</p>
-                  </div>
-                </div>
-                
-                <div className="bg-amber-100 rounded-lg overflow-hidden shadow-md">
-                  <img 
-                    src="https://placeholder-image-service.onrender.com/image/300x200?prompt=Traditional Ram Lila performance with actors depicting scenes from Ramayana&id=ram-lila" 
-                    alt="Ram Lila performance" 
-                    className="w-full h-48 object-cover"
-                  />
-                  <div className="p-3">
-                    <p className="text-amber-800 font-medium">Ram Lila Performances</p>
-                  </div>
-                </div>
-                
-                <div className="bg-amber-100 rounded-lg overflow-hidden shadow-md">
-                  <img 
-                    src="https://placeholder-image-service.onrender.com/image/300x200?prompt=Family celebrating Dussehra with traditional sweets and decorations&id=dussehra-family" 
-                    alt="Family celebrating Dussehra" 
-                    className="w-full h-48 object-cover"
-                  />
-                  <div className="p-3">
-                    <p className="text-amber-800 font-medium">Family Gatherings</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="text-center p-4 bg-amber-600 rounded-lg">
-              <p className="text-white text-xl font-medium">
-                May this Dussehra bring joy, prosperity, and victory of good over evil in your life!
-              </p>
-            </div>
-          </div>
+    <!-- Celebration Screen -->
+    <div id="celebration-screen">
+        <div class="header">
+            <h1 class="main-heading">Happy Dussehra!</h1>
+            <h2 class="sub-heading">Celebrating the Victory of Good Over Evil</h2>
         </div>
-      );
-    }
 
-    ReactDOM.render(<App />, document.getElementById('root'));
-  </script>
+        <div class="dussehra-info">
+            <h3 class="info-heading">Why We Celebrate Dussehra</h3>
+            <p class="info-content">
+                Dussehra, also known as Vijayadashami, is one of the most important Hindu festivals celebrated 
+                across India. It marks the victory of Lord Rama over the demon king Ravana, symbolizing the 
+                triumph of good over evil. According to the epic Ramayana, Lord Rama defeated Ravana and rescued 
+                his wife Sita, showcasing the power of righteousness and devotion.
+            </p>
+            <p class="info-content">
+                The festival is observed on the tenth day of the Hindu calendar month of Ashvin, which typically 
+                falls in September or October. Celebrations include Ram Lila performances, burning effigies of 
+                Ravana, and exchanging gifts and sweets with family and friends.
+            </p>
+        </div>
+
+        <div class="gallery">
+            <div class="gallery-item">
+                <img class="gallery-img" src="https://placeholder-image-service.onrender.com/image/400x300?prompt=Traditional Dussehra celebration with large effigy of Ravana ready to be burned&id=fabcb9a0-40d3-47d5-b1d3-6fdc8decc288" alt="Traditional Dussehra celebration with large effigy of Ravana ready to be burned">
+            </div>
+            <div class="gallery-item">
+                <img class="gallery-img" src="https://placeholder-image-service.onrender.com/image/400x300?prompt=Colorful Indian festival decorations with marigold flowers and lights&id=fabcb9a0-40d3-47d5-b1d3-6fdc8decc288" alt="Colorful Indian festival decorations with marigold flowers and lights">
+            </div>
+            <div class="gallery-item">
+                <img class="gallery-img" src="https://placeholder-image-service.onrender.com/image/400x300?prompt=Lord Rama Sita Lakshman and Hanuman in a grand royal procession&id=fabcb9a0-40d3-47d5-b1d3-6fdc8decc288" alt="Lord Rama Sita Lakshman and Hanuman in a grand royal procession">
+            </div>
+        </div>
+
+        <div class="wishes-container">
+            <p class="wishes">May the victory of good over evil bring joy, prosperity, and happiness to your life!</p>
+        </div>
+        
+        <div class="fireworks" id="fireworks"></div>
+    </div>
+
+    <script>
+        // Game variables
+        const gameScreen = document.getElementById('game-screen');
+        const celebrationScreen = document.getElementById('celebration-screen');
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Game state
+        let ram = {
+            x: 100,
+            y: canvas.height / 2,
+            width: 60,
+            height: 100,
+            draw: function() {
+                // Draw Lord Ram
+                ctx.fillStyle = '#4a86e8';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Draw Ram's face
+                ctx.fillStyle = '#ffdbac';
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + 25, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw bow
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width + 10, this.y + 50, 30, -Math.PI/6, Math.PI/6, false);
+                ctx.stroke();
+            }
+        };
+        
+        let ravan = {
+            x: canvas.width - 150,
+            y: canvas.height / 2 - 50,
+            width: 80,
+            height: 150,
+            health: 100,
+            draw: function() {
+                // Draw Ravan's body
+                ctx.fillStyle = '#8b0000';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Draw Ravan's ten heads
+                ctx.fillStyle = '#ff6b6b';
+                for (let i = 0; i < 10; i++) {
+                    ctx.beginPath();
+                    ctx.arc(this.x + (i % 5) * 20, this.y - 20 - Math.floor(i/5)*25, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        };
+        
+        let arrows = [];
+        let gameOver = false;
+        let aimAngle = 0;
+        
+        // Draw game function
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background
+            ctx.fillStyle = 'rgba(0, 20, 40, 0.7)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw stars
+            ctx.fillStyle = 'white';
+            for (let i = 0; i < 50; i++) {
+                ctx.beginPath();
+                ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Draw characters
+            ram.draw();
+            ravan.draw();
+            
+            // Draw health bar
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(ravan.x, ravan.y - 30, ravan.width, 10);
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(ravan.x, ravan.y - 30, ravan.width * (ravan.health/100), 10);
+            
+            // Draw arrows
+            ctx.fillStyle = '#8B4513';
+            for (let arrow of arrows) {
+                ctx.save();
+                ctx.translate(arrow.x, arrow.y);
+                ctx.rotate(arrow.angle);
+                ctx.fillRect(0, -2, 20, 4);
+                ctx.restore();
+            }
+            
+            // Draw aiming guide
+            if (!gameOver) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.moveTo(ram.x + ram.width, ram.y + 50);
+                ctx.lineTo(
+                    ram.x + ram.width + Math.cos(aimAngle) * 100,
+                    ram.y + 50 + Math.sin(aimAngle) * 100
+                );
+                ctx.stroke();
+            }
+        }
+        
+        // Update game state
+        function update() {
+            // Update arrow positions
+            for (let i = arrows.length - 1; i >= 0; i--) {
+                arrows[i].x += Math.cos(arrows[i].angle) * 10;
+                arrows[i].y += Math.sin(arrows[i].angle) * 10;
+                
+                // Check if arrow hits Ravan
+                if (
+                    arrows[i].x > ravan.x && 
+                    arrows[i].x < ravan.x + ravan.width &&
+                    arrows[i].y > ravan.y && 
+                    arrows[i].y < ravan.y + ravan.height
+                ) {
+                    ravan.health -= 10;
+                    arrows.splice(i, 1);
+                    
+                    if (ravan.health <= 0) {
+                        gameOver = true;
+                        setTimeout(showCelebration, 1500);
+                    }
+                }
+                
+                // Remove arrows that go off screen
+                else if (arrows[i].x > canvas.width || arrows[i].y > canvas.height || arrows[i].y < 0) {
+                    arrows.splice(i, 1);
+                }
+            }
+        }
+        
+        // Game loop
+        function gameLoop() {
+            if (!gameOver) {
+                update();
+                draw();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+        
+        // Handle mouse movement for aiming
+        canvas.addEventListener('mousemove', (e) => {
+            if (gameOver) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            aimAngle = Math.atan2(
+                mouseY - (ram.y + 50),
+                mouseX - (ram.x + ram.width)
+            );
+        });
+        
+        // Handle mouse click to shoot arrow
+        canvas.addEventListener('click', (e) => {
+            if (gameOver) return;
+            
+            arrows.push({
+                x: ram.x + ram.width,
+                y: ram.y + 50,
+                angle: aimAngle
+            });
+        });
+        
+        // Show celebration screen
+        function showCelebration() {
+            gameScreen.style.opacity = '0';
+            setTimeout(() => {
+                gameScreen.style.display = 'none';
+                celebrationScreen.style.display = 'block';
+                createFireworks();
+            }, 1000);
+        }
+        
+        // Create fireworks animation
+        function createFireworks() {
+            const fireworksEl = document.getElementById('fireworks');
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff'];
+            
+            function createFirework() {
+                const firework = document.createElement('div');
+                firework.style.position = 'absolute';
+                firework.style.width = '5px';
+                firework.style.height = '5px';
+                firework.style.borderRadius = '50%';
+                firework.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                firework.style.left = Math.random() * 100 + 'vw';
+                firework.style.top = '100vh';
+                firework.style.boxShadow = '0 0 10px ' + firework.style.backgroundColor;
+                
+                fireworksEl.appendChild(firework);
+                
+                const animation = firework.animate([
+                    { transform: 'translateY(0)', opacity: 1 },
+                    { transform: `translateY(-${Math.random() * 50 + 30}vh)`, opacity: 1 },
+                    { transform: `translateY(-${Math.random() * 50 + 30}vh) translateX(${Math.random() * 100 - 50}px)`, opacity: 0 }
+                ], {
+                    duration: Math.random() * 2000 + 2000,
+                    easing: 'cubic-bezier(0.1, 0.3, 0.2, 1)'
+                });
+                
+                animation.onfinish = () => {
+                    firework.remove();
+                };
+            }
+            
+            // Create initial fireworks
+            for (let i = 0; i < 20; i++) {
+                setTimeout(createFirework, i * 150);
+            }
+            
+            // Continue creating fireworks
+            setInterval(createFirework, 300);
+        }
+        
+        // Start the game
+        gameLoop();
+    </script>
 </body>
 </html>
