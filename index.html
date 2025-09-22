@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Happy Dussehra</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/index.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes arrowFly {
+      0% { transform: translateX(0) translateY(0); }
+      100% { transform: translateX(var(--target-x)) translateY(var(--target-y)); }
+    }
+    
+    @keyframes ravanHit {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 0.7; }
+    }
+    
+    .game-container {
+      touch-action: mouse;
+      user-select: tap;
+    }
+    
+    .arrow {
+      transition: transform 0.2s ease-out;
+    }
+    
+    .bow {
+      transition: transform 0.1s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-amber-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+    const lucide = LucideReact;
+
+    function App() {
+      const [gameCompleted, setGameCompleted] = useState(false);
+      const [score, setScore] = useState(0);
+      
+      return (
+        <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-100">
+          {!gameCompleted ? (
+            <ArcheryGame 
+              onGameComplete={() => setGameCompleted(true)} 
+              score={score}
+              setScore={setScore}
+            />
+          ) : (
+            <CelebrationPage score={score} />
+          )}
+        </div>
+      );
+    }
+
+    function ArcheryGame({ onGameComplete, score, setScore }) {
+      const [bowPosition, setBowPosition] = useState({ x: 50, y: 70 });
+      const [arrows, setArrows] = useState([]);
+      const [ravanPosition, setRavanPosition] = useState({ x: 80, y: 30 });
+      const [ravanHealth, setRavanHealth] = useState(10);
+      const [isDragging, setIsDragging] = useState(false);
+      const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+      const [isMobile, setIsMobile] = useState(false);
+      const gameContainerRef = useRef(null);
+      
+      // Check if device is mobile
+      useEffect(() => {
+        const checkMobile = () => {
+          setIsMobile(window.innerWidth < 768 || 'ontouchstart' in window);
+        };
+        
+        checkMobile();
+        window.addEventListener('resize', checkMobile);
+        
+        return () => window.removeEventListener('resize', checkMobile);
+      }, []);
+      
+      // Initialize ravan position
+      useEffect(() => {
+        moveRavan();
+      }, []);
+      
+      // Move Ravan to random position
+      const moveRavan = () => {
+        const container = gameContainerRef.current;
+        if (!container) return;
+        
+        const maxX = 85;
+        const minX = 15;
+        const maxY = 70;
+        const minY = 10;
+        
+        setRavanPosition({
+          x: Math.random() * (maxX - minX) + minX,
+          y: Math.random() * (maxY - minY) + minY
+        });
+      };
+      
+      // Handle mouse/touch start
+      const handleStart = (clientX, clientY) => {
+        if (ravanHealth <= 0) return;
+        
+        const container = gameContainerRef.current;
+        if (!container) return;
+        
+        const rect = container.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * 100;
+        const y = ((clientY - rect.top) / rect.height) * 100;
+        
+        setIsDragging(true);
+        setDragStart({ x, y });
+      };
+      
+      // Handle mouse/touch move
+      const handleMove = (clientX, clientY) => {
+        if (!isDragging || ravanHealth <= 0) return;
+        
+        const container = gameContainerRef.current;
+        if (!container) return;
+        
+        const rect = container.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * 100;
+        const y = ((clientY - rect.top) / rect.height) * 100;
+        
+        setBowPosition({ x, y });
+      };
+      
+      // Handle mouse/touch end - shoot arrow
+      const handleEnd = () => {
+        if (!isDragging || ravanHealth <= 0) return;
+        
+        setIsDragging(false);
+        
+        // Calculate direction and power
+        const dx = ravanPosition.x - bowPosition.x;
+        const dy = ravanPosition.y - bowPosition.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const power = Math.min(distance * 2, 100);
+        
+        // Add new arrow
+        const newArrow = {
+          id: Date.now(),
+          x: bowPosition.x,
+          y: bowPosition.y,
+          targetX: ravanPosition.x,
+          targetY: ravanPosition.y,
+          power: power
+        };
+        
+        setArrows(prev => [...prev, newArrow]);
+        
+        // Check if arrow hits Ravan
+        setTimeout(() => {
+          const hitDistance = Math.sqrt(
+            Math.pow(newArrow.x - ravanPosition.x, 2) + 
+            Math.pow(newArrow.y - ravanPosition.y, 2)
+          );
+          
+          if (hitDistance < 8) {
+            const newHealth = ravanHealth - 2;
+            setRavanHealth(newHealth);
+            setScore(score + 100);
+            
+            if (newHealth <= 0) {
+              setTimeout(() => {
+                onGameComplete();
+              }, 1000);
+            } else {
+              setTimeout(moveRavan, 500);
+            }
+          }
+        }, 500);
+      };
+      
+      // Set up event listeners
+      useEffect(() => {
+        const container = gameContainerRef.current;
+        if (!container) return;
+        
+        // Mouse events
+        const handleMouseDown = (e) => handleStart(e.clientX, e.clientY);
+        const handleMouseMove = (e) => handleMove(e.clientX, e.clientY);
+        const handleMouseUp = () => handleEnd();
+        
+        // Touch events
+        const handleTouchStart = (e) => {
+          e.preventDefault();
+          handleStart(e.touches[0].clientX, e.touches[0].clientY);
+        };
+        
+        const handleTouchMove = (e) => {
+          e.preventDefault();
+          handleMove(e.touches[0].clientX, e.touches[0].clientY);
+        };
+        
+        const handleTouchEnd = (e) => {
+          e.preventDefault();
+          handleEnd();
+        };
+        
+        // Add event listeners
+        container.addEventListener('mousedown', handleMouseDown);
+        container.addEventListener('mousemove', handleMouseMove);
+        container.addEventListener('mouseup', handleMouseUp);
+        container.addEventListener('touchstart', handleTouchStart, { passive: false });
+        container.addEventListener('touchmove', handleTouchMove, { passive: false });
+        container.addEventListener('touchend', handleTouchEnd);
+        container.addEventListener('touchcancel', handleTouchEnd);
+        
+        // Clean up
+        return () => {
+          container.removeEventListener('mousedown', handleMouseDown);
+          container.removeEventListener('mousemove', handleMouseMove);
+          container.removeEventListener('mouseup', handleMouseUp);
+          container.removeEventListener('touchstart', handleTouchStart);
+          container.removeEventListener('touchmove', handleTouchMove);
+          container.removeEventListener('touchend', handleTouchEnd);
+          container.removeEventListener('touchcancel', handleTouchEnd);
+        };
+      }, [isDragging, ravanHealth, bowPosition]);
+      
+      return (
+        <div className="flex flex-col items-center justify-center min-h-screen p-4">
+          <h1 className="text-3xl md:text-4xl font-bold text-amber-800 mb-2">Dussehra Archery Game</h1>
+          <p className="text-amber-700 mb-6">Help Lord Ram defeat Ravan by shooting arrows</p>
+          
+          <div className="mb-4 flex items-center justify-between w-full max-w-md">
+            <div className="text-lg font-semibold text-amber-800">
+              Score: <span className="text-orange-600">{score}</span>
+            </div>
+            <div className="text-lg font-semibold text-amber-800">
+              Ravan Health: 
+              <span className="text-red-600 ml-1">
+                {ravanHealth > 0 ? '❤️'.repeat(ravanHealth / 2) : 'Defeated!'}
+              </span>
+            </div>
+          </div>
+          
+          <div 
+            ref={gameContainerRef}
+            className="game-container relative w-full max-w-2xl h-96 bg-gradient-to-b from-sky-100 to-blue-200 rounded-lg border-4 border-amber-700 overflow-hidden shadow-lg"
+          >
+            {/* Background elements */}
+            <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-green-600 to-green-800"></div>
+            <div className="absolute bottom-6 left-10 w-12 h-16 bg-brown-800"></div>
+            <div className="absolute bottom-6 right-10 w-12 h-16 bg-brown-800"></div>
+            
+            {/* Lord Ram */}
+            <div 
+              className="absolute w-16 h-20 flex flex-col items-center justify-end transition-transform duration-100"
+              style={{ left: `${bowPosition.x}%`, top: `${bowPosition.y}%`, transform: 'translate(-50%, -50%)' }}
+            >
+              <img 
+                src="https://placeholder-image-service.onrender.com/image/64x80?prompt=Illustration of Lord Ram with bow and arrow, divine figure with crown, traditional attire, aiming carefully&id=ram-archer" 
+                alt="Lord Ram aiming with bow and arrow" 
+                className="w-16 h-20 object-contain"
+              />
+            </div>
+            
+            {/* Ravan */}
+            <div 
+              className={`absolute w-20 h-24 flex items-center justify-center ${ravanHealth <= 0 ? 'opacity-70' : ''}`}
+              style={{ left: `${ravanPosition.x}%`, top: `${ravanPosition.y}%`, transform: 'translate(-50%, -50%)' }}
+            >
+              <img 
+                src="https://placeholder-image-service.onrender.com/image/80x96?prompt=Illustration of demon king Ravan with ten heads, dark complexion, traditional crown, evil expression&id=ravan-demon" 
+                alt="Ten-headed demon king Ravan" 
+                className="w-20 h-24 object-contain"
+              />
+            </div>
+            
+            {/* Arrows */}
+            {arrows.map(arrow => (
+              <div
+                key={arrow.id}
+                className="arrow absolute w-4 h-2 bg-amber-500 rounded-full"
+                style={{
+                  left: `${arrow.x}%`,
+                  top: `${arrow.y}%`,
+                  transform: 'translate(-50%, -50%)',
+                  animation: `arrowFly 0.5s forwards`,
+                  '--target-x': `${arrow.targetX - arrow.x}%`,
+                  '--target-y': `${arrow.targetY - arrow.y}%`
+                }}
+              ></div>
+            ))}
+          </div>
+          
+          <div className="mt-6 text-center">
+            <p className="text-amber-700 mb-4">
+              {isMobile ? 
+                "Touch and drag to aim, release to shoot" : 
+                "Click and drag to aim, release to shoot"
+              }
+            </p>
+            <p className="text-sm text-amber-600">
+              Defeat Ravan to continue to the celebration!
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    function CelebrationPage({ score }) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-b from-amber-50 to-orange-100">
+          <div className="max-w-4xl w-full bg-white rounded-xl shadow-2xl p-6 md:p-8 border-2 border-amber-500">
+            <div className="text-center mb-8">
+              <h1 className="text-4xl md:text-5xl font-bold text-amber-700 mb-4">Happy Dussehra!</h1>
+              <div className="w-24 h-1 bg-amber-500 mx-auto mb-6"></div>
+              <p className="text-lg text-amber-600">
+                You scored <span className="font-bold text-orange-600">{score}</span> points in the game!
+              </p>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+                <h2 className="text-2xl font-semibold text-amber-800 mb-3">What is Dussehra?</h2>
+                <p className="text-amber-700">
+                  Dussehra, also known as Vijayadashami, is a major Hindu festival celebrated at the end of Navratri. 
+                  It commemorates Lord Rama's victory over the demon king Ravana, symbolizing the triumph of good over evil.
+                </p>
+              </div>
+              
+              <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+                <h2 className="text-2xl font-semibold text-amber-800 mb-3">Why do we celebrate?</h2>
+                <p className="text-amber-700">
+                  Dussehra celebrates the victory of righteousness over evil forces. It reminds us that no matter how powerful 
+                  evil may seem, truth and goodness will always prevail in the end. The festival inspires us to conquer our 
+                  inner demons and follow the path of virtue.
+                </p>
+              </div>
+            </div>
+            
+            <div className="mb-8">
+              <h2 className="text-2xl font-semibold text-amber-800 mb-4 text-center">Dussehra Celebrations</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-amber-100 rounded-lg overflow-hidden shadow-md">
+                  <img 
+                    src="https://placeholder-image-service.onrender.com/image/300x200?prompt=Colorful Dussehra festival celebration with people gathered around large effigies of Ravana&id=dussehra-celebration" 
+                    alt="Dussehra celebration with Ravana effigies" 
+                    className="w-full h-48 object-cover"
+                  />
+                  <div className="p-3">
+                    <p className="text-amber-800 font-medium">Ravana Effigy Burning</p>
+                  </div>
+                </div>
+                
+                <div className="bg-amber-100 rounded-lg overflow-hidden shadow-md">
+                  <img 
+                    src="https://placeholder-image-service.onrender.com/image/300x200?prompt=Traditional Ram Lila performance with actors depicting scenes from Ramayana&id=ram-lila" 
+                    alt="Ram Lila performance" 
+                    className="w-full h-48 object-cover"
+                  />
+                  <div className="p-3">
+                    <p className="text-amber-800 font-medium">Ram Lila Performances</p>
+                  </div>
+                </div>
+                
+                <div className="bg-amber-100 rounded-lg overflow-hidden shadow-md">
+                  <img 
+                    src="https://placeholder-image-service.onrender.com/image/300x200?prompt=Family celebrating Dussehra with traditional sweets and decorations&id=dussehra-family" 
+                    alt="Family celebrating Dussehra" 
+                    className="w-full h-48 object-cover"
+                  />
+                  <div className="p-3">
+                    <p className="text-amber-800 font-medium">Family Gatherings</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="text-center p-4 bg-amber-600 rounded-lg">
+              <p className="text-white text-xl font-medium">
+                May this Dussehra bring joy, prosperity, and victory of good over evil in your life!
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
